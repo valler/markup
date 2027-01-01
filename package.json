@@ -1,6 +1,6 @@
 {
   "name": "@valler/markup",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Markup parser, serializer, POJO DOM factories, and template binder.",
   "license": "MIT",
   "type": "module",

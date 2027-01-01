@@ -491,6 +491,7 @@ it belongs.
 - [The `aria` Directive](#the-aria-directive)
 - [The `data` Directive](#the-data-directive)
 - [The `prop` Directive](#the-prop-directive)
+- [The `mode` Directive](#the-mode-directive)
 - [Directive Precedence Rules](#directive-precedence-rules)
 - [Special Bind Keys](#special-bind-keys)
 
@@ -900,10 +901,55 @@ The shorthand can't be used on dataset or aria targets. The target key
 requires the namespace prefix, but matching happens at the name level,
 without taking the namespace into account.
 
+### The `mode` Directive
+
+The `mode` directive controls whether the binder emits an element and its
+descendants. Unlike the other directives, its value is a keyword rather than
+a data path:
+
+- `skip`: sets emitting mode to off for this element and its descendants. The
+  element itself is not emitted, text and comment nodes are ignored while
+  emitting is off, and other directives on the element are skipped. The binder
+  still descends into child elements with the same parent and output target.
+- `pick`: sets emitting mode to on for this element and its descendants. The
+  element is emitted into the current parent and output target and bound
+  normally.
+
+Because each element simply inherits or overrides the current emitting flag,
+`skip` and `pick` can be nested freely in any combination. Multiple `pick`
+elements inside a `skip` subtree are emitted in DOM order. A `pick` inside
+another `pick` does not hoist elements to the root; it stays nested and emits
+in place. Like other directives, `data-bind-mode` is cleared to `""` on
+emitted elements.
+
+```html
+<!-- before binding -->
+<html data-bind-mode="skip">
+  <head><title>x</title></head>
+  <body>
+    <main data-bind-mode="pick">
+      <p data-bind-slot="text">Default</p>
+    </main>
+  </body>
+</html>
+```
+
+```html
+<!-- after binding with { text: "Hi" } -->
+<main data-bind-mode=""><p data-bind-slot="">Hi</p></main>
+```
+
+Empty or unrecognized values leave the inherited emitting mode unchanged.
+
 ### Directive Precedence Rules
 
-The scoping directives `each` and `item` have higher precedence than the
-conditional directives (all the others). This ensures that the declared
+The `mode` directive has the highest precedence, ahead of `each` and `item`.
+When an element resolves to `skip`, either directly or inherited without a
+`pick`, it is not emitted and all other directives on that element are
+skipped. Traversal still descends into its child elements to look for `pick`.
+
+The scoping directives `each` and `item` have the next-highest precedence,
+ahead of the conditional directives. This ensures that the declared
 identifiers are available for other directives on the same element.
 
 Further more, the `each` and `item` directive are mutually exclusive.
@@ -989,9 +1035,29 @@ recommended to cache and shorten parsing and lookup of the path by using the
 
 ## Boilerplate Tactics
 
-To deal with template boilerplate you need a preprocess somewhere between
-template parsing and data binding. This is not built into the data binding
-engine for the following reasons and has simple solutions.
+To deal with template boilerplate declaratively, use the `mode` directive. Put
+`data-bind-mode="skip"` on surrounding boilerplate and `data-bind-mode="pick"`
+on the root elements to extract.
+
+For dynamic templates that you cache at module load time, call `Extract` once
+after parsing. `Extract` honors only `mode`, clears `data-bind-mode` to `""` on
+emitted elements, and leaves all other directives untouched for `Bind`.
+
+```ts
+import { Markup } from "@valler/markup/parser";
+import { Bind, Extract } from "@valler/markup/binder";
+import text from "./index.html" with { type: "text" };
+
+const template = Extract(Markup(text));
+
+type Data = Parameters<typeof Bind>[1];
+
+export const Comp = (data: Data) => Bind(template, data);
+```
+
+You can also pass the raw parsed template directly to `Bind` without `Extract`,
+or preprocess between template parsing and data binding if you prefer custom
+load-time stripping.
 
 The great benefit of using standard markup for templates is that you don't have
 to adopt a new language to write templates, just well thought out conventions.

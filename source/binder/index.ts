@@ -43,7 +43,7 @@ const CamelCase = (string: string) => /-[a-z]/i.test(string)
   : string;
 
 const directives = [ "each", "item", "cond", "wrap", "spot", "swap", "slot",
-  "attr", "aria", "data", "prop",
+  "attr", "aria", "data", "prop", "mode",
 ] as const;
 
 const Prefixed = (prefix: string, x: Directive) => (prefix
@@ -147,6 +147,9 @@ const ParsedPropDirective = (source: string): Maybe<ParsedPropDirective> => {
   );
 };
 
+const ParsedModeDirective = (source: string): Maybe<"skip" | "pick"> =>
+  source === "skip" || source === "pick" ? source : null;
+
 const ParsedDirectives = {
   each: ParsedItemDirective,
   item: ParsedItemDirective,
@@ -159,6 +162,7 @@ const ParsedDirectives = {
   aria: ParsedPathDirective,
   data: ParsedPathDirective,
   prop: ParsedPropDirective,
+  mode: ParsedModeDirective,
 };
 
 const Scope = (prop: string, stack: object[]): Maybe<object> =>
@@ -251,9 +255,33 @@ const Binder = (prefix = "bind") => {
     node: MuElement,
     parent: Maybe<MuParent>,
     stack: object[],
-    out: MuNode[]
+    out: MuNode[],
+    emitting = true,
   ) => {
     const dataMap = new Map<string, string>(Object.entries(node.dataset));
+    const mode = ParsedDirectives.mode(readers.mode(dataMap));
+    const nextEmitting = mode === "skip" ? false : mode === "pick" ? true : emitting;
+
+    const Nodes = (
+      nodes: MuNode[],
+      parent: Maybe<MuParent>,
+      out: MuNode[],
+      emit = true,
+    ) => {
+      for (const node of nodes) {
+        if (node.type === "element")
+          ElementBinder(node, parent, stack, out, emit);
+        else if (emit)
+          NodeClone(node, parent, out);
+      }
+    };
+
+    if (!nextEmitting) {
+      if (node.nodes)
+        Nodes(node.nodes, parent, out, false);
+      return;
+    }
+
     const each = ParsedDirectives.each(readers.each(dataMap));
     const item = ParsedDirectives.item(readers.item(dataMap));
     const cond = ParsedDirectives.cond(readers.cond(dataMap));
@@ -327,14 +355,6 @@ const Binder = (prefix = "bind") => {
       };
       out.push(elem);
       return elem;
-    };
-
-    const Nodes = (nodes: MuNode[], parent: Maybe<MuParent>, out: MuNode[]) => {
-      for (const node of nodes) {
-        node.type === "element"
-          ? ElementBinder(node, parent, stack, out)
-          : NodeClone(node, parent, out);
-      }
     };
 
     const SpotBinder = (value: BinderDataUnion) => {
@@ -550,6 +570,54 @@ const Binder = (prefix = "bind") => {
   return Bind;
 };
 
+const Extract = (
+  template: MuNode[],
+  prefix = "bind",
+  parent: Maybe<MuParent> = null,
+): MuNode[] => {
+  const modeKey = Prefixed(CamelCase(prefix), "mode");
+  const out: MuNode[] = parent?.nodes ?? [];
+
+  const Walk = (
+    nodes: MuNode[],
+    curParent: Maybe<MuParent>,
+    curOut: MuNode[],
+    emitting: boolean,
+  ) => {
+    for (const node of nodes) {
+      if (node.type !== "element") {
+        if (emitting) NodeClone(node, curParent, curOut);
+        continue;
+      }
+      const mode = ParsedModeDirective(node.dataset[modeKey] ?? "");
+      const nextEmitting =
+        mode === "skip" ? false : mode === "pick" ? true : emitting;
+
+      if (!nextEmitting) {
+        if (node.nodes) Walk(node.nodes, curParent, curOut, false);
+        continue;
+      }
+
+      const dataset = mode
+        ? { ...node.dataset, [modeKey]: "" }
+        : { ...node.dataset };
+      const elem: MuElement = {
+        ...node,
+        attributes: { ...node.attributes },
+        aria: { ...node.aria },
+        dataset,
+        parent: curParent,
+        nodes: node.nodes ? [] : null,
+      };
+      curOut.push(elem);
+      if (node.nodes) Walk(node.nodes, elem as MuParent, elem.nodes!, true);
+    }
+  };
+
+  Walk(template, parent, out, true);
+  return out;
+};
+
 const Bind = Binder();
 
-export { Bind, Binder }
+export { Bind, Binder, Extract }

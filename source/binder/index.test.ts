@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import * as mod from "./index.ts";
-import { Bind, Binder } from "./index.ts";
+import { Bind, Binder, Extract } from "./index.ts";
 import { Markup } from "../parser/index.ts";
 import { Frag } from "../serializer/index.ts";
 import { Text } from "../factory/index.ts";
@@ -10,7 +10,7 @@ import type { MuParent } from "../types/index.ts";
 test("BindModule 6c8d660e-bf34-4b5f-8687-bbc348d1a819", () => {
   assert.deepStrictEqual(
     Object.keys(mod).sort(),
-    ["Bind", "Binder"],
+    ["Bind", "Binder", "Extract"],
   );
 });
 
@@ -447,4 +447,60 @@ test("BindWrapNull 1de55cb9-1ae9-4f84-b1c5-707313bf2a82", () => {
   const act = Frag(Bind(tpl, { x: null }));
   const exp = '<img data-bind-wrap=""/>';
   assert.strictEqual(act, exp);
+});
+
+test("BindModeSkipPick 661d1f2a-e3e0-415b-adf2-19609ad93250", () => {
+  const tpl = Markup('<html data-bind-mode="skip"><head><title>x</title></head><body><main data-bind-mode="pick"><p data-bind-slot="text">Default</p></main></body></html>');
+  const act = Frag(Bind(tpl, { text: "Hi" }));
+  const exp = '<main data-bind-mode=""><p data-bind-slot="">Hi</p></main>';
+  assert.strictEqual(act, exp);
+});
+
+test("BindModeMultiplePicks 270b8521-9c07-49e7-a87d-8a658916e757", () => {
+  const tpl = Markup('<div data-bind-mode="skip"><span data-bind-mode="pick">A</span><p>ignored</p><em data-bind-mode="pick">B</em></div>');
+  const act = Frag(Bind(tpl, null));
+  const exp = '<span data-bind-mode="">A</span><em data-bind-mode="">B</em>';
+  assert.strictEqual(act, exp);
+});
+
+test("BindModePickSkip f3e6872f-def9-4354-a991-0717f38fb3f6", () => {
+  const tpl = Markup('<div data-bind-mode="pick"><header data-bind-mode="skip"><nav>nav</nav></header><section>Body</section></div>');
+  const act = Frag(Bind(tpl, null));
+  const exp = '<div data-bind-mode=""><section>Body</section></div>';
+  assert.strictEqual(act, exp);
+});
+
+test("BindModeAlternating 25805b48-42ac-4356-8c75-950be744cbdc", () => {
+  const tpl = Markup('<div data-bind-mode="skip">drop<span data-bind-mode="pick"><em data-bind-mode="skip">drop<b data-bind-mode="pick">X</b></em></span></div>');
+  const act = Frag(Bind(tpl, null));
+  const exp = '<span data-bind-mode=""><b data-bind-mode="">X</b></span>';
+  assert.strictEqual(act, exp);
+});
+
+test("ExtractPreservesOtherDirectives 23f6e21a-1b2d-4c76-a9a1-1b287eabcce9", () => {
+  const tpl = Markup('<html data-bind-mode="skip"><head><title>x</title></head><body><main data-bind-mode="pick"><p data-bind-slot="text">Default</p></main></body></html>');
+  const extracted = Extract(tpl);
+  assert.strictEqual(
+    Frag(extracted),
+    '<main data-bind-mode=""><p data-bind-slot="text">Default</p></main>'
+  );
+  assert.strictEqual(
+    Frag(Bind(extracted, { text: "Hi" })),
+    '<main data-bind-mode=""><p data-bind-slot="">Hi</p></main>'
+  );
+});
+
+test("ExtractCustomPrefix e8f90759-51cb-4b38-8f2e-d74824b3824a", () => {
+  const tpl = Markup('<div data-my-mode="skip"><span data-my-mode="pick">Ok</span></div>');
+  const extracted = Extract(tpl, "my");
+  assert.strictEqual(Frag(extracted), '<span data-my-mode="">Ok</span>');
+});
+
+test("ExtractNestedPickSkip 9cd7ec2f-8af7-47ac-9344-3866b0f4dbcf", () => {
+  const tpl = Markup('<div data-bind-mode="pick"><header data-bind-mode="skip"><nav>nav</nav></header><section>Body</section></div>');
+  const extracted = Extract(tpl);
+  assert.strictEqual(
+    Frag(extracted),
+    '<div data-bind-mode=""><section>Body</section></div>'
+  );
 });
