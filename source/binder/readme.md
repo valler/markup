@@ -171,10 +171,10 @@ Custom attributes with a conventional prefix are the only remaining option
 capable of targeting every node of a template without having a significant
 effect on the template before binding.
 
-The default prefix used by `Binder` is the empty string, so you can create
-a `Bind` without prefix, if you really want to.
+The default prefix used by `Binder` is `"bind"`. Pass `""` if you want to
+create a `Bind` without a prefix.
 
-The `Bind` function is just such a binder using the `bind` prefix.
+The `Bind` function is just `Binder()` using the default `bind` prefix.
 
 In case you need a custom prefix, use the `Binder` to create a custom `Bind`
 which works with the prefix you pass it.

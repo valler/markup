@@ -38,8 +38,8 @@ but has no semantics for the DOM. You can use it however best fits your code.
 Nodes have parents:
 Traversal, type safety when parenting and serialization to markup win over JSON.
 
-Element properties, attributes and custom data are isolated from each other
-by element shape: `{ type, tag, attributes, dataset, nodes, parent }`.
+Element properties, attributes, aria and custom data are isolated from each
+other by element shape: `{ type, tag, attributes, dataset, aria, nodes, parent }`.
 
 ## Development
 
@@ -65,6 +65,17 @@ Unit testing with coverage:
 node --run cover
 ```
 
-Currently there are no build or dev scripts. The package directly exports its
-TypeScript sources for direct consumption (e.g. via Node type stripping or a
-bundler). This may change if the package evolves into another distribution format.
+Building:
+
+```sh
+node --run build
+```
+
+Running type check, build, and tests together:
+
+```sh
+node --run ci
+```
+
+The package builds TypeScript sources into `dist/` and exports compiled
+JavaScript and `.d.ts` declarations for each module subpath.
