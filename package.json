@@ -1,0 +1,51 @@
+{
+  "name": "@valler/markup",
+  "version": "0.1.0",
+  "description": "Markup parser, serializer, POJO DOM factories, and template binder.",
+  "license": "MIT",
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/valler/markup.git"
+  },
+  "exports": {
+    "./types": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/types/index.js"
+    },
+    "./factory": {
+      "types": "./dist/factory/index.d.ts",
+      "import": "./dist/factory/index.js"
+    },
+    "./parser": {
+      "types": "./dist/parser/index.d.ts",
+      "import": "./dist/parser/index.js"
+    },
+    "./serializer": {
+      "types": "./dist/serializer/index.d.ts",
+      "import": "./dist/serializer/index.js"
+    },
+    "./binder": {
+      "types": "./dist/binder/index.d.ts",
+      "import": "./dist/binder/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "prepublishOnly": "npm run ci",
+    "test": "node --test --disable-warning=ExperimentalWarning --experimental-import-text=true",
+    "cover": "node --test --disable-warning=ExperimentalWarning --experimental-import-text --experimental-test-coverage",
+    "ci": "npm run check && npm run build && npm run test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "typescript": "^7.0.2"
+  }
+}

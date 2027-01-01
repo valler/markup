@@ -1,0 +1,22 @@
+# allow list of dot files
+.*
+!.gitignore
+!.gitattributes
+
+# dependencies
+node_modules
+
+# build output
+dist
+
+# source maps
+*.map
+
+# TypeScript artifacts
+*.tsbuildinfo
+*.d.ts
+*.d.*.ts
+!types.d.ts
+
+# Temporary files
+tmp
