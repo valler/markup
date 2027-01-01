@@ -222,3 +222,28 @@ test("IgnoreDeclaration 9a0b1c2d-3e4f-5a6b-7c8d-9e0f1a2b3c4d", () => {
     Element("div", [])
   ]);
 });
+
+test("UnclosedScriptElement f66ec932-e261-4629-8583-8eb4c6e14311", () => {
+  const result = Markup("<script>// trailing");
+  assert.deepStrictEqual(result, [Element("script", [Text("// trailing") as MuRoot])]);
+});
+
+test("UnclosedStyleElement 78e45ad4-41a4-4ebb-bd42-32c7d27d7da6", () => {
+  const result = Markup("<style>/* trailing");
+  assert.deepStrictEqual(result, [Element("style", [Text("/* trailing") as MuRoot])]);
+});
+
+test("UnclosedTitleElement 07591d26-bc96-4d94-86f9-5857929d7415", () => {
+  const result = Markup("<title>Hello &lt;world&gt;");
+  assert.deepStrictEqual(result, [Element("title", [Text("Hello <world>") as MuRoot])]);
+});
+
+test("UnclosedTextareaElement 08420f36-156b-4d6e-8549-996c8992bb23", () => {
+  const result = Markup("<textarea>Hello &lt;world&gt;");
+  assert.deepStrictEqual(result, [Element("textarea", [Text("Hello <world>") as MuRoot])]);
+});
+
+test("UnclosedComment fadfa8fe-aa77-4eb4-b183-a8010559bd20", () => {
+  const result = Markup("<!-- trailing");
+  assert.deepStrictEqual(result, [Comment(" trailing")]);
+});

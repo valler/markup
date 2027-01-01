@@ -22,8 +22,6 @@ const Comment = ({ data }: MuComment, out: string[]) => {
   out.push(data, "-->");
 }
 
-const buf: string[] = [];
-
 const Element = (x: MuElement, out: string[]) => {
   const { tag, attributes, dataset, aria, nodes } = x;
   out.push("<", tag);
@@ -53,8 +51,7 @@ const Element = (x: MuElement, out: string[]) => {
         if (node.type === "text") Text(node, out);
         else {
           // Handle comments and elements gracefully
-          out.push(htmlEncode(Node(node, buf)));
-          buf.length = 0;
+          out.push(htmlEncode(Node(node)));
         }
       }
     } else for (const node of nodes) HTML(node, out);

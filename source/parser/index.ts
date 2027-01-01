@@ -293,6 +293,7 @@ const TextParser = (push: typeof pushText) => {
         }
         ctx.end++;
       }
+      if (ctx.start < ctx.end) push(ctx);
     }
     return parseTextVariant;
   }
@@ -324,6 +325,7 @@ const parseComment = (ctx: Context) => {
       }
       ctx.end++;
     }
+    if (ctx.start < ctx.end) pushComment(ctx);
   } else {
     skipTag(ctx);
   }

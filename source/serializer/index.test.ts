@@ -107,3 +107,13 @@ test("TitleWithCommentNode 7d8e9f0a-1b2c-3d4e-5f6a-7b8c9d0e1f2a", () => {
   const str = Node(el);
   assert.strictEqual(str, '<title>&lt;!-- comment --&gt;</title>');
 });
+
+test("NestedTitleBufferNotCorrupted fa25a378-0b58-4930-9870-0a68ff371b5f", () => {
+  const el = Element("title", [
+    Element("title", [Element("span") as MuRoot]) as MuRoot,
+  ]);
+  assert.strictEqual(
+    Node(el),
+    "<title>&lt;title&gt;&amp;lt;span&amp;gt;&amp;lt;/span&amp;gt;&lt;/title&gt;</title>"
+  );
+});
